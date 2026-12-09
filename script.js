@@ -655,6 +655,7 @@ const music = $("#bgMusic");
 const musicBtn = $("#musicBtn");
 const musicLabel = $("#musicLabel");
 const visualizerWrap = $("#visualizerWrap");
+const dockToggle = $("#musicDockToggle");
 const visualizerCanvas = $("#visualizer");
 const visualizerCtx = visualizerCanvas.getContext("2d");
 
@@ -795,24 +796,40 @@ function syncMusicButton(isPlaying) {
 
 musicBtn.addEventListener("click", async () => {
   if (music.paused) {
-    // Keep the audio element's own output as the source of truth.
-    // The visualizer is an optional enhancement, never a playback dependency.
     const volumeControl = $("#musicVolume");
     music.muted = false;
-    if (volumeControl) music.volume = Math.max(0, Math.min(1, Number(volumeControl.value)));
+    if (volumeControl) {
+      music.volume = Math.max(0, Math.min(1, Number(volumeControl.value)));
+    }
 
-    let visualizerReady = false;
+    // Start both audio unlock attempts directly in the click gesture.
+    // Native playback must not wait for Web Audio / visualizer setup.
+    let visualizerPromise = Promise.resolve(false);
     try {
-      visualizerReady = await setupAudio();
+      visualizerPromise = setupAudio();
     } catch (visualizerError) {
-      console.warn("Continuing with native HTML audio playback.", visualizerError);
+      console.warn("Audio visualizer unavailable; using native playback.", visualizerError);
+    }
+
+    let playPromise;
+    try {
+      playPromise = music.play();
+    } catch (error) {
+      playPromise = Promise.reject(error);
     }
 
     try {
-      await music.play();
+      await playPromise;
       syncMusicButton(true);
 
-      if (visualizerReady && analyser && !reducedMotion) {
+      let visualizerReady = false;
+      try {
+        visualizerReady = await visualizerPromise;
+      } catch (visualizerError) {
+        console.warn("Continuing without the audio visualizer.", visualizerError);
+      }
+
+      if (visualizerReady && analyser && !reducedMotion && !music.paused) {
         stopVisualizer();
         drawVisualizer();
       } else {
