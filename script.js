@@ -664,33 +664,80 @@ let audioSource = null;
 let frequencyData = null;
 let visualizerFrame = null;
 
-function setupAudio() {
-  if (audioContext) return;
-
-  const AudioContextClass =
-    window.AudioContext || window.webkitAudioContext;
-
-  if (!AudioContextClass) {
-    throw new Error("Web Audio API is not supported");
+async function setupAudio() {
+  // The music must still work through the native HTML audio element if
+  // the optional Web Audio visualizer is unavailable in the browser.
+  if (audioContext) {
+    try {
+      if (audioContext.state === "suspended") await audioContext.resume();
+      return Boolean(analyser && audioContext.state === "running");
+    } catch (error) {
+      console.warn("Audio visualizer could not resume; using native playback.", error);
+      return false;
+    }
   }
 
-  audioContext = new AudioContextClass();
-  analyser = audioContext.createAnalyser();
-  analyser.fftSize = 128;
-  analyser.smoothingTimeConstant = 0.82;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass || !visualizerCanvas || !visualizerCtx) return false;
 
-  audioSource = audioContext.createMediaElementSource(music);
-  audioSource.connect(analyser);
-  analyser.connect(audioContext.destination);
+  let candidateContext = null;
+  let candidateSource = null;
 
-  frequencyData = new Uint8Array(analyser.frequencyBinCount);
+  try {
+    candidateContext = new AudioContextClass();
+
+    // Resume inside the click gesture before attaching the media element.
+    if (candidateContext.state === "suspended") {
+      await candidateContext.resume();
+    }
+    if (candidateContext.state !== "running") {
+      throw new Error("Audio context did not enter the running state");
+    }
+
+    const candidateAnalyser = candidateContext.createAnalyser();
+    candidateAnalyser.fftSize = 128;
+    candidateAnalyser.smoothingTimeConstant = 0.82;
+
+    candidateSource = candidateContext.createMediaElementSource(music);
+    candidateSource.connect(candidateAnalyser);
+    candidateAnalyser.connect(candidateContext.destination);
+
+    audioContext = candidateContext;
+    analyser = candidateAnalyser;
+    audioSource = candidateSource;
+    frequencyData = new Uint8Array(candidateAnalyser.frequencyBinCount);
+    return true;
+  } catch (error) {
+    console.warn("Audio visualizer unavailable; keeping music playback available.", error);
+
+    // If the media element has already been attached to this context,
+    // connect it directly to the speakers as a safe fallback.
+    if (candidateSource && candidateContext && candidateContext.state === "running") {
+      try {
+        candidateSource.disconnect();
+        candidateSource.connect(candidateContext.destination);
+        audioContext = candidateContext;
+        audioSource = candidateSource;
+        analyser = null;
+        frequencyData = null;
+      } catch (fallbackError) {
+        console.warn("Direct audio fallback could not be connected.", fallbackError);
+        try { await candidateContext.close(); } catch (_) {}
+      }
+    } else if (candidateContext) {
+      try { await candidateContext.close(); } catch (_) {}
+    }
+    return false;
+  }
 }
 
 function drawVisualizer() {
-  if (!analyser || !frequencyData) return;
+  if (!analyser || !frequencyData || !visualizerCanvas || !visualizerCtx) return;
 
   const width = visualizerCanvas.clientWidth;
   const height = visualizerCanvas.clientHeight;
+  if (!width || !height) return;
+
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   if (
@@ -708,10 +755,7 @@ function drawVisualizer() {
   const bars = 28;
   const gap = 3;
   const barWidth = (width - gap * (bars - 1)) / bars;
-  const step = Math.max(
-    1, Math.floor(frequencyData.length / bars)
-  );
-
+  const step = Math.max(1, Math.floor(frequencyData.length / bars));
   const lightMode = document.body.classList.contains("light");
   const color = lightMode ? "#111111" : "#1ed760";
 
@@ -720,12 +764,9 @@ function drawVisualizer() {
     const barHeight = Math.max(2, value * height * 0.9);
     const x = i * (barWidth + gap);
     const y = (height - barHeight) / 2;
-
     visualizerCtx.fillStyle = color;
     visualizerCtx.globalAlpha = 0.35 + value * 0.65;
-    visualizerCtx.fillRect(
-      x, y, barWidth, barHeight
-    );
+    visualizerCtx.fillRect(x, y, barWidth, barHeight);
   }
 
   visualizerCtx.globalAlpha = 1;
@@ -738,58 +779,76 @@ function stopVisualizer() {
     visualizerFrame = null;
   }
 
-  visualizerCtx.clearRect(
-    0, 0,
-    visualizerCanvas.width,
-    visualizerCanvas.height
-  );
+  if (visualizerCtx && visualizerCanvas) {
+    visualizerCtx.clearRect(0, 0, visualizerCanvas.width, visualizerCanvas.height);
+  }
+}
+
+function syncMusicButton(isPlaying) {
+  musicBtn.classList.toggle("playing", isPlaying);
+  musicBtn.setAttribute("aria-label", isPlaying ? "Pause music" : "Play music");
+  musicBtn.setAttribute("aria-pressed", String(isPlaying));
+  musicLabel.textContent = isPlaying ? "NOW PLAYING" : "PLAY MUSIC";
+  visualizerWrap.classList.toggle("visible", isPlaying);
+  if (dockToggle) dockToggle.textContent = isPlaying ? "Ⅱ" : "▶";
 }
 
 musicBtn.addEventListener("click", async () => {
   if (music.paused) {
+    // Keep the audio element's own output as the source of truth.
+    // The visualizer is an optional enhancement, never a playback dependency.
+    const volumeControl = $("#musicVolume");
+    music.muted = false;
+    if (volumeControl) music.volume = Math.max(0, Math.min(1, Number(volumeControl.value)));
+
+    let visualizerReady = false;
     try {
-      setupAudio();
+      visualizerReady = await setupAudio();
+    } catch (visualizerError) {
+      console.warn("Continuing with native HTML audio playback.", visualizerError);
+    }
 
-      if (audioContext.state === "suspended") {
-        await audioContext.resume();
-      }
-
+    try {
       await music.play();
+      syncMusicButton(true);
 
-      musicBtn.classList.add("playing");
-      musicBtn.setAttribute("aria-label", "Pause music");
-      musicBtn.setAttribute("aria-pressed", "true");
-      musicLabel.textContent = "NOW PLAYING";
-      visualizerWrap.classList.add("visible");
-
-      if (!reducedMotion) {
+      if (visualizerReady && analyser && !reducedMotion) {
         stopVisualizer();
         drawVisualizer();
+      } else {
+        stopVisualizer();
       }
     } catch (error) {
       console.error("Audio playback error:", error);
-      musicBtn.setAttribute("aria-label", "Music file unavailable");
-      musicBtn.setAttribute("aria-pressed", "false");
-      musicLabel.textContent = "AUDIO ERROR";
+      syncMusicButton(false);
+      musicLabel.textContent = music.error ? "FILE ERROR" : "TAP TO RETRY";
     }
   } else {
     music.pause();
-    musicBtn.classList.remove("playing");
-    musicBtn.setAttribute("aria-label", "Play music");
-    musicBtn.setAttribute("aria-pressed", "false");
-    musicLabel.textContent = "PLAY MUSIC";
-    visualizerWrap.classList.remove("visible");
+    syncMusicButton(false);
     stopVisualizer();
   }
 });
 
-music.addEventListener("ended", () => {
-  musicBtn.classList.remove("playing");
-  musicBtn.setAttribute("aria-label", "Play music");
-  musicBtn.setAttribute("aria-pressed", "false");
-  musicLabel.textContent = "P L A Y";
-  visualizerWrap.classList.remove("visible");
+music.addEventListener("play", () => syncMusicButton(true));
+music.addEventListener("pause", () => {
+  if (music.ended) return;
+  syncMusicButton(false);
   stopVisualizer();
+});
+music.addEventListener("ended", () => {
+  syncMusicButton(false);
+  stopVisualizer();
+});
+music.addEventListener("error", () => {
+  console.error("Could not load music asset:", music.currentSrc || music.src, music.error);
+  syncMusicButton(false);
+  musicLabel.textContent = "FILE ERROR";
+});
+music.addEventListener("canplay", () => {
+  if (musicLabel.textContent === "FILE ERROR") {
+    musicLabel.textContent = music.paused ? "PLAY MUSIC" : "NOW PLAYING";
+  }
 });
 
 // Respect browser tab visibility
