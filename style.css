@@ -3234,3 +3234,8 @@ input:focus-visible { outline: 2px solid rgba(255,255,255,.88); outline-offset: 
   .cinematic-pointer-glow,
   .cinematic-scanline { display: none !important; }
 }
+
+/* Cross-browser transform units and hero layer ordering. */
+.hero::before { z-index: -1; transform: translate3d(0, var(--hero-scroll, 0px), 0); }
+.hero-3d-stage { z-index: 0; }
+.project-count, .project-arrow { z-index: 3; }

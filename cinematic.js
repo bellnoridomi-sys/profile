@@ -89,7 +89,7 @@
       const progress = Math.max(0, Math.min(1, window.scrollY / scrollable));
       root.style.setProperty("--cinematic-scroll", progress.toFixed(4));
       if (navbar) navbar.classList.toggle("is-scrolled", window.scrollY > 28);
-      if (hero) hero.style.setProperty("--hero-scroll", String(-Math.min(window.scrollY * 0.045, 38)));
+      if (hero) hero.style.setProperty("--hero-scroll", (-Math.min(window.scrollY * 0.045, 38) + "px"));
       scrollFrame = 0;
     });
   };
