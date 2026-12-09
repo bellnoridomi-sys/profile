@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3.0.2">
+  <link rel="stylesheet" href="style.css?v=4.0.0">
 </head>
 <body>
   <div class="scroll-progress" id="scrollProgress" aria-hidden="true"><span id="scrollProgressFill"></span></div>
@@ -19,6 +19,10 @@
   <!-- Custom cursor -->
   <div class="cursor-dot"></div>
   <div class="cursor-ring"></div>
+  <div class="cinematic-pointer-glow" aria-hidden="true"></div>
+  <div class="cinematic-vignette" aria-hidden="true"></div>
+  <div class="cinematic-grain" aria-hidden="true"></div>
+  <div class="cinematic-scanline" aria-hidden="true"></div>
 
   <!-- Background glow and parallax shapes -->
   <div class="ambient">
@@ -122,7 +126,26 @@
         <div class="scene-core"><span>A</span><i></i></div>
       </div>
       <div class="hero-side-text">DESIGN · CODE · CREATE</div>
+      <aside class="hero-hud hero-hud-left" aria-hidden="true">
+        <span class="hero-hud-overline">BLACK AURA / 04</span>
+        <strong>CREATIVE<br>DEVELOPER</strong>
+        <span class="hero-hud-rule"></span>
+        <span class="hero-hud-caption">INDEPENDENT DIGITAL CRAFT</span>
+      </aside>
+      <aside class="hero-hud hero-hud-right" aria-hidden="true">
+        <span class="hero-hud-overline">LIVE SYSTEM</span>
+        <strong>AKI<span>_</span></strong>
+        <span class="hero-hud-rule"></span>
+        <span class="hero-hud-caption">DESIGN / CODE / CREATE</span>
+      </aside>
     </section>
+
+    <div class="cinematic-marquee" aria-hidden="true">
+      <div class="cinematic-marquee-track">
+        <span>DESIGN WITH INTENT</span><i>✳</i><span>BUILD WITH PURPOSE</span><i>✳</i><span>MOVE BEYOND LIMITS</span><i>✳</i><span>BLACK AURA / AKI</span><i>✳</i>
+        <span>DESIGN WITH INTENT</span><i>✳</i><span>BUILD WITH PURPOSE</span><i>✳</i><span>MOVE BEYOND LIMITS</span><i>✳</i><span>BLACK AURA / AKI</span><i>✳</i>
+      </div>
+    </div>
 
     <!-- ABOUT -->
     <section class="section about" id="about">
@@ -488,7 +511,8 @@
     </section>
   </div>
 
-  <script src="script.js?v=3.0.2"></script>
+  <script src="script.js?v=4.0.0"></script>
+  <script src="cinematic.js?v=4.0.0"></script>
   <script>
     window.setTimeout(function () {
       if (document.documentElement.dataset.appReady === "true") return;
