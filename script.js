@@ -650,140 +650,14 @@ navLinks.forEach((link) => {
   });
 });
 
-// MUSIC + REAL AUDIO VISUALIZER
+// MUSIC — NATIVE HTML AUDIO PLAYBACK
+// Use the browser's built-in media element directly. No Web Audio graph is
+// required, so audio output remains reliable across desktop and mobile browsers.
 const music = $("#bgMusic");
 const musicBtn = $("#musicBtn");
 const musicLabel = $("#musicLabel");
 const visualizerWrap = $("#visualizerWrap");
 const dockToggle = $("#musicDockToggle");
-const visualizerCanvas = $("#visualizer");
-const visualizerCtx = visualizerCanvas.getContext("2d");
-
-let audioContext = null;
-let analyser = null;
-let audioSource = null;
-let frequencyData = null;
-let visualizerFrame = null;
-
-async function setupAudio() {
-  // The music must still work through the native HTML audio element if
-  // the optional Web Audio visualizer is unavailable in the browser.
-  if (audioContext) {
-    try {
-      if (audioContext.state === "suspended") await audioContext.resume();
-      return Boolean(analyser && audioContext.state === "running");
-    } catch (error) {
-      console.warn("Audio visualizer could not resume; using native playback.", error);
-      return false;
-    }
-  }
-
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass || !visualizerCanvas || !visualizerCtx) return false;
-
-  let candidateContext = null;
-  let candidateSource = null;
-
-  try {
-    candidateContext = new AudioContextClass();
-
-    // Resume inside the click gesture before attaching the media element.
-    if (candidateContext.state === "suspended") {
-      await candidateContext.resume();
-    }
-    if (candidateContext.state !== "running") {
-      throw new Error("Audio context did not enter the running state");
-    }
-
-    const candidateAnalyser = candidateContext.createAnalyser();
-    candidateAnalyser.fftSize = 128;
-    candidateAnalyser.smoothingTimeConstant = 0.82;
-
-    candidateSource = candidateContext.createMediaElementSource(music);
-    candidateSource.connect(candidateAnalyser);
-    candidateAnalyser.connect(candidateContext.destination);
-
-    audioContext = candidateContext;
-    analyser = candidateAnalyser;
-    audioSource = candidateSource;
-    frequencyData = new Uint8Array(candidateAnalyser.frequencyBinCount);
-    return true;
-  } catch (error) {
-    console.warn("Audio visualizer unavailable; keeping music playback available.", error);
-
-    // If the media element has already been attached to this context,
-    // connect it directly to the speakers as a safe fallback.
-    if (candidateSource && candidateContext && candidateContext.state === "running") {
-      try {
-        candidateSource.disconnect();
-        candidateSource.connect(candidateContext.destination);
-        audioContext = candidateContext;
-        audioSource = candidateSource;
-        analyser = null;
-        frequencyData = null;
-      } catch (fallbackError) {
-        console.warn("Direct audio fallback could not be connected.", fallbackError);
-        try { await candidateContext.close(); } catch (_) {}
-      }
-    } else if (candidateContext) {
-      try { await candidateContext.close(); } catch (_) {}
-    }
-    return false;
-  }
-}
-
-function drawVisualizer() {
-  if (!analyser || !frequencyData || !visualizerCanvas || !visualizerCtx) return;
-
-  const width = visualizerCanvas.clientWidth;
-  const height = visualizerCanvas.clientHeight;
-  if (!width || !height) return;
-
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-  if (
-    visualizerCanvas.width !== Math.round(width * dpr) ||
-    visualizerCanvas.height !== Math.round(height * dpr)
-  ) {
-    visualizerCanvas.width = Math.round(width * dpr);
-    visualizerCanvas.height = Math.round(height * dpr);
-  }
-
-  visualizerCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  visualizerCtx.clearRect(0, 0, width, height);
-  analyser.getByteFrequencyData(frequencyData);
-
-  const bars = 28;
-  const gap = 3;
-  const barWidth = (width - gap * (bars - 1)) / bars;
-  const step = Math.max(1, Math.floor(frequencyData.length / bars));
-  const lightMode = document.body.classList.contains("light");
-  const color = lightMode ? "#111111" : "#1ed760";
-
-  for (let i = 0; i < bars; i++) {
-    const value = frequencyData[i * step] / 255;
-    const barHeight = Math.max(2, value * height * 0.9);
-    const x = i * (barWidth + gap);
-    const y = (height - barHeight) / 2;
-    visualizerCtx.fillStyle = color;
-    visualizerCtx.globalAlpha = 0.35 + value * 0.65;
-    visualizerCtx.fillRect(x, y, barWidth, barHeight);
-  }
-
-  visualizerCtx.globalAlpha = 1;
-  visualizerFrame = requestAnimationFrame(drawVisualizer);
-}
-
-function stopVisualizer() {
-  if (visualizerFrame !== null) {
-    cancelAnimationFrame(visualizerFrame);
-    visualizerFrame = null;
-  }
-
-  if (visualizerCtx && visualizerCanvas) {
-    visualizerCtx.clearRect(0, 0, visualizerCanvas.width, visualizerCanvas.height);
-  }
-}
 
 function syncMusicButton(isPlaying) {
   musicBtn.classList.toggle("playing", isPlaying);
@@ -791,72 +665,45 @@ function syncMusicButton(isPlaying) {
   musicBtn.setAttribute("aria-pressed", String(isPlaying));
   musicLabel.textContent = isPlaying ? "NOW PLAYING" : "PLAY MUSIC";
   visualizerWrap.classList.toggle("visible", isPlaying);
+  visualizerWrap.classList.toggle("is-playing", isPlaying);
   if (dockToggle) dockToggle.textContent = isPlaying ? "Ⅱ" : "▶";
 }
 
-musicBtn.addEventListener("click", async () => {
-  if (music.paused) {
-    const volumeControl = $("#musicVolume");
-    music.muted = false;
-    if (volumeControl) {
-      music.volume = Math.max(0, Math.min(1, Number(volumeControl.value)));
-    }
-
-    // Start both audio unlock attempts directly in the click gesture.
-    // Native playback must not wait for Web Audio / visualizer setup.
-    let visualizerPromise = Promise.resolve(false);
-    try {
-      visualizerPromise = setupAudio();
-    } catch (visualizerError) {
-      console.warn("Audio visualizer unavailable; using native playback.", visualizerError);
-    }
-
-    let playPromise;
-    try {
-      playPromise = music.play();
-    } catch (error) {
-      playPromise = Promise.reject(error);
-    }
-
-    try {
-      await playPromise;
-      syncMusicButton(true);
-
-      let visualizerReady = false;
-      try {
-        visualizerReady = await visualizerPromise;
-      } catch (visualizerError) {
-        console.warn("Continuing without the audio visualizer.", visualizerError);
-      }
-
-      if (visualizerReady && analyser && !reducedMotion && !music.paused) {
-        stopVisualizer();
-        drawVisualizer();
-      } else {
-        stopVisualizer();
-      }
-    } catch (error) {
-      console.error("Audio playback error:", error);
-      syncMusicButton(false);
-      musicLabel.textContent = music.error ? "FILE ERROR" : "TAP TO RETRY";
-    }
-  } else {
+// Call play() synchronously inside the click handler to preserve the user's
+// playback gesture on mobile Safari, Chrome and desktop browsers.
+musicBtn.addEventListener("click", () => {
+  if (!music.paused) {
     music.pause();
+    return;
+  }
+
+  const volumeControl = $("#musicVolume");
+  music.muted = false;
+  music.volume = volumeControl
+    ? Math.max(0, Math.min(1, Number(volumeControl.value)))
+    : 0.72;
+
+  try {
+    const playRequest = music.play();
+    if (playRequest && typeof playRequest.catch === "function") {
+      playRequest.catch((error) => {
+        console.error("Native audio playback failed:", error, music.error);
+        syncMusicButton(false);
+        musicLabel.textContent = music.error ? "FILE ERROR" : "TAP TO RETRY";
+      });
+    }
+  } catch (error) {
+    console.error("Native audio playback failed:", error, music.error);
     syncMusicButton(false);
-    stopVisualizer();
+    musicLabel.textContent = music.error ? "FILE ERROR" : "TAP TO RETRY";
   }
 });
 
 music.addEventListener("play", () => syncMusicButton(true));
 music.addEventListener("pause", () => {
-  if (music.ended) return;
-  syncMusicButton(false);
-  stopVisualizer();
+  if (!music.ended) syncMusicButton(false);
 });
-music.addEventListener("ended", () => {
-  syncMusicButton(false);
-  stopVisualizer();
-});
+music.addEventListener("ended", () => syncMusicButton(false));
 music.addEventListener("error", () => {
   console.error("Could not load music asset:", music.currentSrc || music.src, music.error);
   syncMusicButton(false);
@@ -872,10 +719,8 @@ music.addEventListener("canplay", () => {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     cancelAnimationFrame(particleAnimationId);
-    stopVisualizer();
   } else {
     if (!reducedMotion) drawParticles();
-    if (!music.paused && !reducedMotion) drawVisualizer();
   }
 });
 // Bổ sung hiệu ứng nghiêng khi rê chuột vào các thẻ (Tilt Effect)
