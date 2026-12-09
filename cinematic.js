@@ -56,6 +56,55 @@
     });
   }
 
+  // Decode the creator name from shifting glyphs into its final word.
+  const decodedName = document.querySelector(".name-decode[data-decode]");
+  if (decodedName) {
+    const finalName = decodedName.dataset.decode || "AKI";
+    decodedName.setAttribute("aria-label", finalName);
+    if (reducedMotion) {
+      decodedName.textContent = finalName;
+      decodedName.classList.add("is-decoded");
+    } else {
+      const glyphs = "01#$%&<>/\\\\ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      const startedAt = performance.now();
+      const duration = 1480;
+      decodedName.classList.add("is-decoding");
+
+      const decodeFrame = (now) => {
+        const progress = Math.min(1, (now - startedAt) / duration);
+        const resolved = Math.floor(progress * (finalName.length + 0.25));
+        const output = [...finalName].map((character, index) => {
+          if (index < resolved || progress >= 1) return character;
+          return glyphs[Math.floor(Math.random() * glyphs.length)];
+        }).join("");
+
+        decodedName.textContent = output;
+        if (progress < 1) {
+          window.requestAnimationFrame(decodeFrame);
+        } else {
+          decodedName.textContent = finalName;
+          decodedName.classList.remove("is-decoding");
+          decodedName.classList.add("is-decoded");
+        }
+      };
+
+      window.setTimeout(() => window.requestAnimationFrame(decodeFrame), 170);
+    }
+  }
+
+  // Subtle pointer refraction on liquid-glass music controls.
+  if (finePointer && !reducedMotion) {
+    document.querySelectorAll(".liquid-glass").forEach((surface) => {
+      surface.addEventListener("pointermove", (event) => {
+        const rect = surface.getBoundingClientRect();
+        const x = ((event.clientX - rect.left) / rect.width) * 100;
+        const y = ((event.clientY - rect.top) / rect.height) * 100;
+        surface.style.setProperty("--liquid-x", Math.max(0, Math.min(100, x)) + "%");
+        surface.style.setProperty("--liquid-y", Math.max(0, Math.min(100, y)) + "%");
+      }, { passive: true });
+    });
+  }
+
   // Stagger scene elements when they enter the viewport.
   const cinematicTargets = document.querySelectorAll(
     ".section-heading, .about-image-wrap, .about-content, .timeline-item, .project-card, .skill-card, .contact-card"

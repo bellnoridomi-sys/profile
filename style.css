@@ -3239,3 +3239,369 @@ input:focus-visible { outline: 2px solid rgba(255,255,255,.88); outline-offset: 
 .hero::before { z-index: -1; transform: translate3d(0, var(--hero-scroll, 0px), 0); }
 .hero-3d-stage { z-index: 0; }
 .project-count, .project-arrow { z-index: 3; }
+
+
+/* =========================================================
+   BLACK AURA 4.2 — SOFT TYPE / LIQUID MUSIC / CLEANER SCENE
+   ========================================================= */
+
+/* User-selected photographic background with a controlled dark veil. */
+body::before {
+  background:
+    linear-gradient(180deg, rgba(4,5,8,.42), rgba(4,5,8,.64)),
+    url("https://i.pinimg.com/736x/bd/4e/4e/bd4e4e1a1970875dddfa9380e8647c96.jpg")
+      center center / cover no-repeat !important;
+  background-attachment: fixed;
+}
+
+@media (max-width: 760px) {
+  body::before { background-attachment: scroll; }
+}
+
+/* Quiet down the frame: keep the cinematic atmosphere, remove visual clutter. */
+.cinematic-grain,
+.cinematic-scanline,
+.hero-hud,
+.hero-side-text,
+.float-cube,
+.float-panel,
+.scene-ring.ring-c {
+  display: none !important;
+}
+.cinematic-vignette {
+  background:
+    radial-gradient(ellipse at center, transparent 46%, rgba(0,0,0,.19) 100%),
+    linear-gradient(180deg, rgba(0,0,0,.04), transparent 22%, transparent 82%, rgba(0,0,0,.16));
+}
+.cinematic-pointer-glow { opacity: .28; }
+.grid-overlay { opacity: .055; }
+.parallax-shape { opacity: .12; }
+.ambient-glow { opacity: .42; }
+.hero-3d-stage {
+  opacity: .24;
+  right: -14%;
+  filter: none;
+}
+.scene-core {
+  width: 142px;
+  height: 142px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 14px rgba(255,255,255,.014), 0 0 58px rgba(255,255,255,.08);
+}
+.scene-core span { font-size: 62px; }
+.hero::before { opacity: .56; }
+.hero-status { animation: none; }
+.avatar-mark { display: none; }
+.orbit-two { opacity: .42; }
+.hero-avatar-wrap { filter: drop-shadow(0 15px 24px rgba(0,0,0,.25)); }
+
+/* Softer typography for the AKI signature. */
+.hero-title {
+  font-family: "Plus Jakarta Sans", "Be Vietnam Pro", sans-serif !important;
+  font-size: clamp(76px, 13vw, 148px) !important;
+  font-weight: 700 !important;
+  line-height: .98 !important;
+  letter-spacing: -.085em !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  background: none !important;
+  filter: drop-shadow(0 12px 28px rgba(0,0,0,.28));
+  animation: none !important;
+}
+.hero-title::after { content: none !important; }
+.name-decode {
+  display: inline-block;
+  min-width: 2.02em;
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-weight: 700 !important;
+  letter-spacing: -.09em !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+  text-shadow: 0 8px 35px rgba(255,255,255,.13);
+  transform-origin: 50% 70%;
+}
+.name-decode.is-decoding {
+  color: rgba(255,255,255,.78) !important;
+  -webkit-text-fill-color: rgba(255,255,255,.78) !important;
+  filter: blur(.35px);
+  text-shadow: 0 0 19px rgba(255,255,255,.24);
+}
+.name-decode.is-decoded {
+  animation: nameResolved .72s cubic-bezier(.18,.8,.22,1) both;
+}
+@keyframes nameResolved {
+  0% { opacity: .55; filter: blur(3px); transform: translateY(7px) scale(.985); }
+  55% { opacity: 1; filter: blur(0); transform: translateY(-2px) scale(1.012); }
+  100% { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); }
+}
+.title-period {
+  font-family: "Plus Jakarta Sans", sans-serif !important;
+  font-weight: 500 !important;
+  color: rgba(255,255,255,.52) !important;
+  -webkit-text-fill-color: rgba(255,255,255,.52) !important;
+}
+
+/* Liquid-glass surface, with a restrained refraction highlight. */
+.liquid-glass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.17) !important;
+  background: linear-gradient(135deg, rgba(255,255,255,.13), rgba(255,255,255,.035) 52%, rgba(255,255,255,.075)) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  backdrop-filter: blur(24px) saturate(165%);
+  box-shadow: 0 18px 48px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(255,255,255,.045);
+}
+.liquid-glass::before,
+.liquid-glass::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+}
+.liquid-glass::before {
+  inset: 1px;
+  border-radius: inherit;
+  background: linear-gradient(118deg, rgba(255,255,255,.15), transparent 36%, rgba(255,255,255,.035) 68%, transparent);
+  opacity: .8;
+}
+.liquid-glass::after {
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(145px circle at var(--liquid-x,50%) var(--liquid-y,50%), rgba(255,255,255,.2), transparent 72%);
+  opacity: 0;
+  transition: opacity .32s ease;
+}
+.liquid-glass:hover::after { opacity: .75; }
+
+/* Spotify-inspired playback control, kept inside the BLACK AURA palette. */
+.nav-actions .music-btn {
+  min-width: 158px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 999px !important;
+  color: #fff !important;
+  text-align: left;
+  cursor: pointer;
+  transition: transform .35s cubic-bezier(.2,.75,.18,1), border-color .3s ease, box-shadow .3s ease;
+}
+.nav-actions .music-btn:hover {
+  color: #fff !important;
+  border-color: rgba(255,255,255,.32) !important;
+  background: linear-gradient(135deg, rgba(255,255,255,.17), rgba(255,255,255,.055)) !important;
+  transform: translateY(-2px);
+}
+.music-artwork {
+  position: relative;
+  display: block;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 10px;
+  background: rgba(255,255,255,.08);
+}
+.music-artwork img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(.68) brightness(.82);
+  transition: filter .4s ease, transform .5s ease;
+}
+.music-btn.playing .music-artwork img {
+  filter: grayscale(.12) brightness(.95);
+  transform: scale(1.08);
+}
+.music-wave-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  opacity: 0;
+  background: rgba(0,0,0,.4);
+  transition: opacity .25s ease;
+}
+.music-wave-bars i {
+  width: 2px;
+  height: 5px;
+  border-radius: 5px;
+  background: #1ed760;
+}
+.music-wave-bars i:nth-child(2) { height: 11px; }
+.music-wave-bars i:nth-child(3) { height: 7px; }
+.music-wave-bars i:nth-child(4) { height: 13px; }
+.music-btn.playing .music-wave-bars { opacity: 1; }
+.music-btn.playing .music-wave-bars i { animation: musicWave .65s ease-in-out infinite alternate; }
+.music-btn.playing .music-wave-bars i:nth-child(2) { animation-delay: -.35s; }
+.music-btn.playing .music-wave-bars i:nth-child(3) { animation-delay: -.18s; }
+.music-btn.playing .music-wave-bars i:nth-child(4) { animation-delay: -.48s; }
+@keyframes musicWave {
+  from { transform: scaleY(.45); }
+  to { transform: scaleY(1.15); }
+}
+.music-copy {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.music-eyebrow {
+  color: rgba(255,255,255,.48) !important;
+  font: 700 7px/1 "Space Grotesk", sans-serif;
+  letter-spacing: 1.55px;
+}
+.music-copy strong {
+  overflow: hidden;
+  color: #fff !important;
+  font: 700 9px/1.2 "Plus Jakarta Sans", sans-serif;
+  letter-spacing: .65px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.music-control-icon {
+  display: grid;
+  flex: 0 0 31px;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  border-radius: 50%;
+  background: #1ed760;
+  color: #071008 !important;
+  box-shadow: 0 0 20px rgba(30,215,96,.19);
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+.music-control-icon svg { width: 14px; height: 14px; fill: currentColor; }
+.music-pause-shape { display: none; }
+.music-btn.playing .music-play-shape { display: none; }
+.music-btn.playing .music-pause-shape { display: block; }
+.music-btn:hover .music-control-icon { transform: scale(1.06); box-shadow: 0 0 26px rgba(30,215,96,.3); }
+
+/* Now-playing card: compact, translucent, and familiar. */
+.visualizer-wrap.music-dock {
+  width: min(326px, calc(100vw - 28px));
+  padding: 15px 16px 13px;
+  border-radius: 20px;
+  border-color: rgba(255,255,255,.18);
+  background: linear-gradient(140deg, rgba(24,27,28,.86), rgba(9,11,12,.78)) !important;
+  box-shadow: 0 24px 70px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.13);
+  transform: translateY(16px) scale(.98);
+}
+.visualizer-wrap.music-dock.visible {
+  transform: translateY(0) scale(1);
+}
+.music-dock-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.music-dock .visualizer-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: rgba(255,255,255,.55) !important;
+  font: 700 7px/1 "Space Grotesk", sans-serif;
+  letter-spacing: 1.6px;
+}
+.music-live-dot,
+.music-dock-state i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1ed760;
+  box-shadow: 0 0 10px rgba(30,215,96,.5);
+}
+.music-dock-toggle {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 50%;
+  background: rgba(255,255,255,.09);
+  color: #fff !important;
+  cursor: pointer;
+  transition: background .25s ease, transform .25s ease;
+}
+.music-dock-toggle:hover {
+  background: rgba(30,215,96,.18);
+  transform: scale(1.06);
+}
+.music-dock-track {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.music-dock-track > img {
+  width: 43px;
+  height: 43px;
+  flex: 0 0 43px;
+  object-fit: cover;
+  border-radius: 9px;
+  filter: grayscale(.42);
+}
+.music-dock-copy { flex: 1 1 auto; min-width: 0; }
+.music-dock .music-track-name {
+  margin: 0 0 4px;
+  color: #fff !important;
+  font: 700 12px/1.2 "Plus Jakarta Sans", sans-serif;
+}
+.music-dock .music-track-subtitle {
+  margin: 0;
+  color: rgba(255,255,255,.48) !important;
+  font-size: 7px;
+  letter-spacing: 1.35px;
+}
+.music-dock-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255,255,255,.5) !important;
+  font: 700 7px "Space Grotesk", sans-serif;
+  letter-spacing: 1.2px;
+}
+.music-dock-state i { display: inline-block; }
+#visualizer {
+  height: 30px;
+  margin: 8px 0 3px;
+}
+.music-dock input[type="range"] { accent-color: #1ed760; }
+.music-seek-row,
+.music-volume-row { color: rgba(255,255,255,.55) !important; }
+
+/* Smaller, calmer responsive layout. */
+@media (max-width: 760px) {
+  .hero-3d-stage { opacity: .13; right: -36%; }
+  .scene-core { width: 106px; height: 106px; }
+  .scene-core span { font-size: 48px; }
+  .hero-title { font-size: clamp(70px, 22vw, 116px) !important; }
+  .cinematic-pointer-glow { opacity: .12; }
+}
+@media (max-width: 600px) {
+  .nav-actions .music-btn {
+    min-width: 112px;
+    min-height: 39px;
+    gap: 7px;
+    padding: 4px 6px;
+  }
+  .music-artwork { flex-basis: 29px; width: 29px; height: 29px; border-radius: 8px; }
+  .music-eyebrow { display: none; }
+  .music-copy strong { font-size: 8px; letter-spacing: .2px; }
+  .music-control-icon { flex-basis: 27px; width: 27px; height: 27px; }
+  .visualizer-wrap.music-dock { right: 12px; bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-wave-bars i,
+  .name-decode.is-decoded { animation: none !important; }
+  .liquid-glass::after { display: none; }
+}

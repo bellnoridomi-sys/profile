@@ -713,7 +713,7 @@ function drawVisualizer() {
   );
 
   const lightMode = document.body.classList.contains("light");
-  const color = lightMode ? "#111111" : "#ffffff";
+  const color = lightMode ? "#111111" : "#1ed760";
 
   for (let i = 0; i < bars; i++) {
     const value = frequencyData[i * step] / 255;
@@ -759,7 +759,7 @@ musicBtn.addEventListener("click", async () => {
       musicBtn.classList.add("playing");
       musicBtn.setAttribute("aria-label", "Pause music");
       musicBtn.setAttribute("aria-pressed", "true");
-      musicLabel.textContent = "PAUSE MUSIC";
+      musicLabel.textContent = "NOW PLAYING";
       visualizerWrap.classList.add("visible");
 
       if (!reducedMotion) {
@@ -770,14 +770,14 @@ musicBtn.addEventListener("click", async () => {
       console.error("Audio playback error:", error);
       musicBtn.setAttribute("aria-label", "Music file unavailable");
       musicBtn.setAttribute("aria-pressed", "false");
-      musicLabel.textContent = "CHECK FILE";
+      musicLabel.textContent = "AUDIO ERROR";
     }
   } else {
     music.pause();
     musicBtn.classList.remove("playing");
     musicBtn.setAttribute("aria-label", "Play music");
     musicBtn.setAttribute("aria-pressed", "false");
-    musicLabel.textContent = "P L A Y";
+    musicLabel.textContent = "PLAY MUSIC";
     visualizerWrap.classList.remove("visible");
     stopVisualizer();
   }
