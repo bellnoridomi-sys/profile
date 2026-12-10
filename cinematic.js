@@ -56,39 +56,64 @@
     });
   }
 
-  // Decode the creator name from shifting glyphs into its final word.
+  // Hacker-style decoder: each character scrambles independently, then locks in sequence.
   const decodedName = document.querySelector(".name-decode[data-decode]");
   if (decodedName) {
     const finalName = decodedName.dataset.decode || "AKI";
     decodedName.setAttribute("aria-label", finalName);
+
     if (reducedMotion) {
       decodedName.textContent = finalName;
       decodedName.classList.add("is-decoded");
     } else {
-      const glyphs = "01#$%&<>/\\\\ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-      const startedAt = performance.now();
-      const duration = 1480;
+      const glyphs = Array.from("░▒▓01<>/\\{}[]#$%&!?+=~∆╳");
+      const slots = Array.from(finalName).map((character, index) => {
+        const node = document.createElement("span");
+        node.className = "decode-char is-glitching";
+        node.setAttribute("aria-hidden", "true");
+        node.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+        node.style.setProperty("--decode-index", String(index));
+        decodedName.appendChild(node);
+        return { character, index, node, locked: false };
+      });
+
+      decodedName.replaceChildren(...slots.map((slot) => slot.node));
       decodedName.classList.add("is-decoding");
 
-      const decodeFrame = (now) => {
-        const progress = Math.min(1, (now - startedAt) / duration);
-        const resolved = Math.floor(progress * (finalName.length + 0.25));
-        const output = [...finalName].map((character, index) => {
-          if (index < resolved || progress >= 1) return character;
-          return glyphs[Math.floor(Math.random() * glyphs.length)];
-        }).join("");
+      const startedAt = performance.now();
+      let lastShuffle = 0;
 
-        decodedName.textContent = output;
-        if (progress < 1) {
+      const decodeFrame = (now) => {
+        const elapsed = now - startedAt;
+
+        if (now - lastShuffle >= 42) {
+          slots.forEach((slot) => {
+            if (slot.locked) return;
+
+            const lockAt = 560 + slot.index * 230;
+            if (elapsed >= lockAt) {
+              slot.node.textContent = slot.character;
+              slot.node.classList.remove("is-glitching");
+              slot.node.classList.add("is-locked");
+              slot.locked = true;
+            } else {
+              slot.node.textContent = glyphs[Math.floor(Math.random() * glyphs.length)];
+            }
+          });
+          lastShuffle = now;
+        }
+
+        if (slots.some((slot) => !slot.locked)) {
           window.requestAnimationFrame(decodeFrame);
         } else {
-          decodedName.textContent = finalName;
-          decodedName.classList.remove("is-decoding");
-          decodedName.classList.add("is-decoded");
+          window.setTimeout(() => {
+            decodedName.classList.remove("is-decoding");
+            decodedName.classList.add("is-decoded");
+          }, 160);
         }
       };
 
-      window.setTimeout(() => window.requestAnimationFrame(decodeFrame), 170);
+      window.requestAnimationFrame(decodeFrame);
     }
   }
 
